@@ -1,0 +1,35 @@
+- name: Check if repository is added
+  stat:
+    path: /etc/yum.repos.d/docker-ce.repo
+  register: repo_stat
+
+- name: Add Docker repository
+  get_url:
+    url: https://download.docker.com/linux/fedora/docker-ce.repo
+    dest: /etc/yum.repos.d/docker-ce.repo
+  when: not repo_stat.stat.exists
+
+- name: Install Docker
+  package:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+  notify: Enable docker
+
+- debug: 
+    msg: "unchanged"
+  notify: Enable docker
+  changed_when: true
+
+- name: Start docker
+  meta: flush_handlers
+
+- name: Add vagrant user to docker group
+  user:
+    name: vagrant
+    groups: docker
+    append: yes

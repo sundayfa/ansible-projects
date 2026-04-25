@@ -1,0 +1,10 @@
+---
+- hosts: all
+  become: true
+  roles:
+     - basic
+     - firewall
+     - docker
+     - app
+     - splunk
+

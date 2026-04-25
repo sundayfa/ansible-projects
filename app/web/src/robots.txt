@@ -1,0 +1,11 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /moderator/
+Disallow: /admin-old/
+Disallow: /backup.zip
+Disallow: /config.bak
+Disallow: /.git/
+Disallow: /api/internal/
+Disallow: /uploads/files/
+
+Sitemap: /sitemap.xml

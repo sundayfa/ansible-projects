@@ -1,0 +1,9 @@
+.env
+web/src/uploads/files/*
+!web/src/uploads/files/.gitkeep
+web/src/uploads/avatars/*
+!web/src/uploads/avatars/default.png
+*.log
+logs/
+.DS_Store
+CLAUDE.md

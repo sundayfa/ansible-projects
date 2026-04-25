@@ -1,0 +1,116 @@
+- name: Check if firewalld is installed
+  stat:
+    path: /usr/sbin/firewalld
+  register: firewalld_stat
+
+- name: Install firewalld
+  package:
+    name:
+      - firewalld
+    state: present
+  notify: Enable firewalld
+
+- debug: 
+    msg: "unchanged"
+  notify: Enable firewalld
+  changed_when: true
+
+- name: Start firewalld
+  meta: flush_handlers
+
+- name: config firewalld ssh
+  firewalld:
+    service: ssh
+    permanent: true
+    state: enabled
+    immediate: yes
+
+- name: config firewalld dns
+  firewalld:
+    service: dns
+    permanent: true
+    state: enabled
+    immediate: yes
+
+- name: config firewalld mdns
+  firewalld:
+    service: mdns
+    permanent: true
+    state: enabled
+    immediate: yes
+
+- name: config firewalld http
+  firewalld:
+    service: http
+    permanent: true
+    state: enabled
+    immediate: yes
+
+- name: config firewalld https
+  firewalld:
+    service: https
+    permanent: true
+    state: enabled
+    immediate: yes
+
+- name: config firewalld 8080
+  firewalld:
+    port: 8080/tcp
+    permanent: true
+    state: enabled
+    immediate: yes
+
+- name: config firewalld 5355
+  firewalld:
+    port: 5355/tcp
+    permanent: true
+    state: enabled
+    immediate: yes
+
+- name: config firewalld 5355 udp
+  firewalld:
+    port: 5355/udp
+    permanent: true
+    state: enabled
+    immediate: yes
+
+- name: config firewalld 323 udp
+  firewalld:
+    port: 323/udp
+    permanent: true
+    state: enabled
+    immediate: yes
+
+- name: config firewalld 8000 udp
+  firewalld:
+    port: 8000/tcp
+    permanent: true
+    state: enabled
+    immediate: yes
+
+- name: config firewalld 9997 udp
+  firewalld:
+    port: 9997/tcp
+    permanent: true
+    state: enabled
+    immediate: yes
+
+- name: Install fail2ban
+  package:
+    name: fail2ban
+    state: present
+
+- name: Start fail2ban
+  service:
+    name: fail2ban
+    state: started
+    enabled: true
+
+- name: Copy fail2ban configuration
+  copy:
+    src: fail2ban.conf
+    dest: /etc/fail2ban/jail.d/default.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart fail2ban

@@ -1,0 +1,10 @@
+VulnBlog — FAQ (plain text copy)
+
+Q: How do I register?
+A: Use /register.php.
+
+Q: Is there an API?
+A: A minimal JSON endpoint exists at /api/user_info.php (read-only, session-scoped).
+
+Q: How do I report a security issue?
+A: Email security@vuln.lab.

@@ -1,0 +1,77 @@
+- name: Check if app is copyed
+  stat:
+    path: /home/vagrant/app
+  register: app_stat
+
+- name: Copy app
+  copy:
+    src: app
+    dest: /home/vagrant/
+    owner: vagrant
+    group: vagrant
+    mode: '0755'
+  # when: not app_stat.stat.exists
+
+- name: Check if setup.service exists
+  stat:
+    path: /etc/systemd/system/setup.service
+  register: setup_service_stat
+
+- name: systemd setup.sh service
+  copy:
+    dest: /etc/systemd/system/setup.service
+    content: |
+      [Unit]
+      Description=Setup Script
+      After=network.target
+  
+      [Service]
+      Type=simple
+      User=vagrant
+      ExecStart=/bin/bash -c 'cd /home/vagrant/app && bash setup.sh && docker logs -f vuln_logger'
+      Restart=on-failure
+
+      [Install]
+      WantedBy=multi-user.target
+    mode: '0644'
+  when: not setup_service_stat.stat.exists
+  notify: Enable setup.service
+
+- debug: 
+    msg: "unchanged"
+  notify: Enable setup.service
+  changed_when: true
+
+- name: Start setup.service
+  meta: flush_handlers
+
+- name: systemd setup log service
+  copy:
+    dest: /etc/systemd/system/setup_logs.service
+    content: |
+      [Unit]
+      Description=Setup Script
+      After=network.target
+  
+      [Service]
+      Type=simple
+      User=vagrant
+      ExecStart=/bin/bash -c 'journalctl -u setup.service -f'
+      StandardOutput=tty
+      StandardError=tty
+      TTYPath=/dev/tty3
+      Restart=on-failure
+
+      [Install]
+      WantedBy=multi-user.target
+    mode: '0644'
+  when: not setup_service_stat.stat.exists
+  notify: Enable setup_logs.service
+
+- debug: 
+    msg: "unchanged"
+  notify: Enable setup_logs.service
+  changed_when: true
+
+- name: Start setup_logs.service
+  meta: flush_handlers

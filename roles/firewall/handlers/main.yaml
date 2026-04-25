@@ -1,0 +1,12 @@
+- name: Enable firewalld
+  service:
+    name: firewalld.service
+    enabled: true
+    state: started
+  listen: Enable firewalld
+
+- name: Restart fail2ban
+  service:
+    name: fail2ban
+    state: restarted
+  listen: Restart fail2ban

@@ -1,0 +1,52 @@
+services:
+  splunk:
+    image: splunk/splunk:latest
+    container_name: splunk
+    user: root
+    environment:
+      - SPLUNK_START_ARGS=--accept-license
+      - SPLUNK_GENERAL_TERMS=--accept-sgt-current-at-splunk-com  # добавить
+      - SPLUNK_PASSWORD=${SPLUNK_PASSWORD}
+      - SPLUNK_ENABLE_LISTEN=9997
+    ports:
+      - "8000:8000"
+      - "9997:9997"
+    volumes:
+      - splunk-data:/opt/splunk/var
+      - splunk-etc:/opt/splunk/etc
+      # Конфиги индексов для Splunk Enterprise (indexes.conf)
+      - ./splunk_enterprise_configs:/opt/splunk/etc/system/local
+    networks:
+      - splunknet
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  forwarder:
+    image: splunk/universalforwarder:latest
+    container_name: splunk-uf
+    user: root
+    environment:
+      - SPLUNK_START_ARGS=--accept-license
+      - SPLUNK_GENERAL_TERMS=--accept-sgt-current-at-splunk-com  # добавить
+      - SPLUNK_PASSWORD=${SPLUNK_PASSWORD}
+      - SPLUNK_ENABLE_LISTEN=9997
+    volumes:
+    - /var/log:/logs:ro,z
+    - /home/vagrant/app/logs/apache:/logs/apache:ro,z  # добавить это
+    - ./splunk_configs:/opt/splunkforwarder/etc/system/local
+    depends_on:
+      splunk:
+        condition: service_healthy
+    networks:
+      - splunknet
+
+volumes:
+  splunk-data:
+  splunk-etc:
+
+networks:
+  splunknet:
+    driver: bridge

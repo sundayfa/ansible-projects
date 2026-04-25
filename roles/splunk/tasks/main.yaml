@@ -1,0 +1,101 @@
+- name: Copy .env
+  copy:
+    src: .env
+    dest: /home/vagrant/.env
+    owner: vagrant
+    group: vagrant
+    mode: '0644'
+
+- name: Create folder for splunk forwarder configs
+  file:
+    path: /home/vagrant/splunk_configs
+    state: directory
+    owner: vagrant
+    group: vagrant
+    mode: '0755'
+
+- name: Create folder for splunk enterprise configs
+  file:
+    path: /home/vagrant/splunk_enterprise_configs
+    state: directory
+    owner: vagrant
+    group: vagrant
+    mode: '0755'
+
+- name: Copy inputs.conf
+  copy:
+    src: inputs.conf
+    dest: /home/vagrant/splunk_configs/inputs.conf
+    owner: vagrant
+    group: vagrant
+    mode: '0644'
+
+- name: Copy outputs.conf
+  copy:
+    src: outputs.conf
+    dest: /home/vagrant/splunk_configs/outputs.conf
+    owner: vagrant
+    group: vagrant
+    mode: '0644'
+
+- name: Copy indexes.conf
+  copy:
+    src: indexes.conf
+    dest: /home/vagrant/splunk_enterprise_configs/indexes.conf
+    owner: vagrant
+    group: vagrant
+    mode: '0644'
+
+- name: Copy compose
+  copy:
+    src: docker-compose.yaml
+    dest: /home/vagrant/docker-compose.yaml
+    owner: vagrant
+    group: vagrant
+    mode: '0644'
+
+- name: Add vagrant user to docker group
+  user:
+    name: vagrant
+    groups: docker
+    append: true
+
+- name: Create splunk-compose.service
+  copy:
+    dest: /etc/systemd/system/splunk-compose.service
+    content: |
+      [Unit]
+      Description=Splunk Docker Compose Service
+      After=network.target docker.service
+      Requires=docker.service
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      User=vagrant
+      Group=docker
+      WorkingDirectory=/home/vagrant
+      ExecStart=/usr/bin/docker compose up -d
+      ExecStop=/usr/bin/docker compose down
+
+      [Install]
+      WantedBy=multi-user.target
+    mode: '0644'
+  notify:
+    - Reload systemd
+    - Enable splunk-compose.service
+
+- name: Flush handlers to apply service changes immediately
+  meta: flush_handlers
+
+- name: Install rsyslog
+  package:
+    name:
+      - rsyslog
+    state: present
+
+- name: Enable and start rsyslog
+  service:
+    name: rsyslog
+    enabled: true
+    state: started

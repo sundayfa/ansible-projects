@@ -1,0 +1,172 @@
+---
+- name: Install Docker
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Resize Btrfs filesystem to max
+      command: btrfs filesystem resize max /
+
+    - name: turn off verbose
+      sysctl:
+        name: kernel.printk
+        value: "4 4 1 7"
+        state: present
+        sysctl_file: /etc/sysctl.d/99-silent.conf
+        reload: true
+
+    - name: change /etc/issue
+      lineinfile:
+        path: /etc/issue
+        line: |-
+          █████▄ ▄████▄ ▄█████ ▄████▄      ▄██▄ ▄██    ████▄ ████▄        
+          ██▄▄██ ██▄▄██ ▀▀▀▄▄▄ ██  ██ ▄▄▄ ██  ██ ██ ▄▄▄ ▄██▀  ▄██▀        
+          ██▄▄█▀ ██  ██ █████▀ ▀████▀      ▀██▀  ██    ███▄▄ ███▄▄        
+          
+          
+          
+          ▄█████ ██████ █████▄  ██  ██ ██████ █████▄      ▄           ▄   
+          ▀▀▀▄▄▄ ██▄▄   ██▄▄██▄ ██▄▄██ ██▄▄   ██▄▄██▄   ▄▀ ▀▄       ▄▀ ▀▄ 
+          █████▀ ██▄▄▄▄ ██   ██  ▀██▀  ██▄▄▄▄ ██   ██         ▄▄▄▄▄       
+          BY: @eyelessg0d and @vebmn
+          \S
+          Kernel \r on an \m (\l)
+        create: true
+
+    - name: Add Docker repository
+      get_url:
+        url: https://download.docker.com/linux/fedora/docker-ce.repo
+        dest: /etc/yum.repos.d/docker-ce.repo
+
+    - name: Install Docker
+      package:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+
+    - name: Enable and start Docker
+      systemd:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Add vagrant user to docker group
+      user:
+        name: vagrant
+        groups: docker
+        append: yes
+    
+    - name: Install firewalld
+      package:
+        name:
+          - firewalld
+        state: present
+
+    - name: Enable and start firewalld
+      systemd:
+        name: firewalld
+        enabled: true
+        state: started
+    
+    - name: config firewalld ssh
+      firewalld:
+        service: ssh
+        permanent: true
+        state: enabled
+        immediate: yes
+    
+    - name: config firewalld dns
+      firewalld:
+        service: dns
+        permanent: true
+        state: enabled
+        immediate: yes
+
+    - name: config firewalld mdns
+      firewalld:
+        service: mdns
+        permanent: true
+        state: enabled
+        immediate: yes
+
+    - name: config firewalld http
+      firewalld:
+        service: http
+        permanent: true
+        state: enabled
+        immediate: yes
+
+    - name: config firewalld https
+      firewalld:
+        service: https
+        permanent: true
+        state: enabled
+        immediate: yes
+
+    - name: config firewalld 8080
+      firewalld:
+        port: 8080/tcp
+        permanent: true
+        state: enabled
+        immediate: yes
+
+    - name: config firewalld 5355
+      firewalld:
+        port: 5355/tcp
+        permanent: true
+        state: enabled
+        immediate: yes
+
+    - name: config firewalld 5355 udp
+      firewalld:
+        port: 5355/udp
+        permanent: true
+        state: enabled
+        immediate: yes
+
+    - name: config firewalld 323 udp
+      firewalld:
+        port: 323/udp
+        permanent: true
+        state: enabled
+        immediate: yes
+
+    - name: Copy app
+      copy:
+        src: app
+        dest: /home/vagrant/
+        owner: vagrant
+        group: vagrant
+        mode: '0755'
+
+    - name: systemd setup.sh service
+      copy:
+        dest: /etc/systemd/system/setup.service
+        content: |
+          [Unit]
+          Description=Setup Script
+          After=network.target
+
+          [Service]
+          Type=simple
+          User=vagrant
+          ExecStart=/bin/bash -c 'cd /home/vagrant/app && bash setup.sh && docker logs -f vuln_logger'
+          StandardOutput=tty
+          StandardError=tty
+          TTYPath=/dev/tty3
+          Restart=on-failure
+
+          [Install]
+          WantedBy=multi-user.target
+        mode: '0644'
+
+    - name: Enable and start setup.service
+      systemd:
+        name: setup.service
+        enabled: true
+        state: started
+

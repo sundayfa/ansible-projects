@@ -1,0 +1,9 @@
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+
+- name: Enable splunk-compose.service
+  systemd:
+    name: splunk-compose.service
+    enabled: true
+    state: started

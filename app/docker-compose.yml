@@ -1,0 +1,49 @@
+services:
+  web:
+    build: ./web
+    container_name: vuln_web
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-vulnlab}
+      DB_USER: ${DB_USER:-vulnuser}
+      DB_PASS: ${DB_PASS:-vulnpass}
+    volumes:
+      - ./logs/apache:/var/log/vulnlab
+      - uploads:/var/www/html/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    container_name: vuln_db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS:-rootpass}
+      MYSQL_DATABASE: ${DB_NAME:-vulnlab}
+      MYSQL_USER: ${DB_USER:-vulnuser}
+      MYSQL_PASSWORD: ${DB_PASS:-vulnpass}
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASS:-rootpass}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  logger:
+    build: ./logger
+    container_name: vuln_logger
+    volumes:
+      - ./logs/apache:/var/log/vulnlab
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  uploads:
+  db_data:

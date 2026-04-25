@@ -1,0 +1,15 @@
+  - name: Enable and start setup.service
+    systemd:
+      name: setup.service
+      enabled: true
+      state: started
+    listen: Enable setup.service
+
+  - name: Enable and start setup_logs.service
+    systemd:
+      name: setup_logs.service
+      enabled: true
+      state: started
+    listen: Enable setup_logs.service
+
+
